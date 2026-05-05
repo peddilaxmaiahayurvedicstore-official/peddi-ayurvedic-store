@@ -24,3 +24,27 @@ id = "4zKqYgIjBelG1Tu4rgAI1"
 uri = "file://artifacts/mobile/assets/images/oils.png"
 type = "image"
 title = "ayurvedic oils"
+
+[[generated]]
+id = "T7282N0podPtlzPlP_6-n"
+uri = "file://artifacts/mobile/assets/images/cat_powders.png"
+type = "image"
+title = "Powders category image"
+
+[[generated]]
+id = "X2g9Mfv-ZItvatfvbbOtI"
+uri = "file://artifacts/mobile/assets/images/cat_raw.png"
+type = "image"
+title = "Raw materials category image"
+
+[[generated]]
+id = "1TPOR8jve3q7rVRdfAh_w"
+uri = "file://artifacts/mobile/assets/images/cat_oils.png"
+type = "image"
+title = "Oils category image"
+
+[[generated]]
+id = "DoynKGyTc_cQx8tbh_Rqg"
+uri = "file://artifacts/mobile/assets/images/cat_seeds.png"
+type = "image"
+title = "Seeds and herbs category image"

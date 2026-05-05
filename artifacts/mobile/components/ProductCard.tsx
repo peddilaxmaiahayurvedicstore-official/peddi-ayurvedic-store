@@ -10,6 +10,7 @@ import {
 
 import { useColors } from "@/hooks/useColors";
 import { Product } from "@/constants/products";
+import { CATEGORY_IMAGES } from "@/constants/categoryImages";
 import { useStore } from "@/contexts/StoreContext";
 
 interface ProductCardProps {
@@ -27,21 +28,12 @@ const CATEGORY_COLORS: Record<string, string> = {
   "Skin Care": "#F8BBD0",
 };
 
-const CATEGORY_ICONS: Record<string, string> = {
-  Powders: "wind",
-  "Raw Materials": "package",
-  Oils: "droplet",
-  "Seeds & Herbs": "feather",
-  "Health Powders": "activity",
-  "Skin Care": "star",
-};
-
 export default function ProductCard({ product, onPress, style }: ProductCardProps) {
   const colors = useColors();
   const { isOutOfStock } = useStore();
   const outOfStock = isOutOfStock(product.id);
   const categoryColor = CATEGORY_COLORS[product.category] ?? "#E8E0D4";
-  const categoryIcon = (CATEGORY_ICONS[product.category] ?? "box") as any;
+  const categoryImage = CATEGORY_IMAGES[product.category];
 
   return (
     <TouchableOpacity
@@ -49,18 +41,12 @@ export default function ProductCard({ product, onPress, style }: ProductCardProp
       onPress={onPress}
       activeOpacity={0.75}
     >
-      <View style={[styles.imageContainer, { backgroundColor: categoryColor + "55" }]}>
-        {product.image ? (
-          <Image
-            source={{ uri: product.image }}
-            style={styles.productImage}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={[styles.placeholderIcon, { backgroundColor: categoryColor + "88" }]}>
-            <Feather name={categoryIcon} size={28} color="#5D4037" />
-          </View>
-        )}
+      <View style={styles.imageContainer}>
+        <Image
+          source={product.image ? { uri: product.image } : categoryImage}
+          style={styles.productImage}
+          resizeMode="cover"
+        />
         {outOfStock && (
           <View style={styles.outOfStockBadge}>
             <Text style={styles.outOfStockText}>Out of Stock</Text>
@@ -79,7 +65,7 @@ export default function ProductCard({ product, onPress, style }: ProductCardProp
           <Text style={[styles.price, { color: colors.primary }]}>
             ₹{product.price}
           </Text>
-          <View style={[styles.categoryBadge, { backgroundColor: categoryColor + "88" }]}>
+          <View style={[styles.categoryBadge, { backgroundColor: categoryColor + "CC" }]}>
             <Text style={[styles.categoryText, { color: "#3E2800" }]}>
               {product.category}
             </Text>
@@ -103,20 +89,11 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     height: 130,
-    alignItems: "center",
-    justifyContent: "center",
     position: "relative",
   },
   productImage: {
     width: "100%",
     height: "100%",
-  },
-  placeholderIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
   },
   outOfStockBadge: {
     position: "absolute",

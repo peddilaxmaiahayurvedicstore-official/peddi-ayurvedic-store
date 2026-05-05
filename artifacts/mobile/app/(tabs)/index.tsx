@@ -3,11 +3,11 @@ import { useRouter } from "expo-router";
 import React from "react";
 import {
   Dimensions,
-  FlatList,
   Image,
   Linking,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -39,6 +39,16 @@ export default function HomeScreen() {
 
   const openWhatsApp = () => Linking.openURL(WHATSAPP_LINK);
 
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message:
+          "🌿 *Peddi Laxmaiah Ayurvedic Store* — 100+ Years of Heritage\n\nPure Ayurvedic products for health, hair & skin. Free consultation available!\n\n📍 Kukatpally, Hyderabad\n📲 Order on WhatsApp: https://wa.me/9182329834",
+        title: "Peddi Laxmaiah Ayurvedic Store",
+      });
+    } catch {}
+  };
+
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
 
   return (
@@ -60,9 +70,14 @@ export default function HomeScreen() {
             style={styles.logoImage}
             resizeMode="contain"
           />
-          <TouchableOpacity style={styles.waBtn} onPress={openWhatsApp}>
-            <Feather name="message-circle" size={20} color="#fff" />
-          </TouchableOpacity>
+          <View style={styles.headerBtns}>
+            <TouchableOpacity style={styles.headerIconBtn} onPress={handleShare}>
+              <Feather name="share-2" size={18} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.headerIconBtn} onPress={openWhatsApp}>
+              <Feather name="message-circle" size={20} color="#fff" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Hero Image */}
@@ -212,6 +227,19 @@ const styles = StyleSheet.create({
     borderRadius: 40,
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.4)",
+  },
+  headerBtns: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+  },
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   waBtn: {
     width: 40,

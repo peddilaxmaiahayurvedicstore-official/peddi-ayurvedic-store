@@ -6,6 +6,7 @@ import {
   Linking,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CATEGORY_IMAGES } from "@/constants/categoryImages";
 import { useStore } from "@/contexts/StoreContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -43,9 +45,7 @@ export default function ProductDetailScreen() {
           Product not found
         </Text>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={[styles.backLink, { color: colors.primary }]}>
-            Go Back
-          </Text>
+          <Text style={[styles.backLink, { color: colors.primary }]}>Go Back</Text>
         </TouchableOpacity>
       </View>
     );
@@ -53,6 +53,7 @@ export default function ProductDetailScreen() {
 
   const outOfStock = isOutOfStock(product.id);
   const categoryColor = CATEGORY_COLORS[product.category] ?? "#E8E0D4";
+  const categoryImage = CATEGORY_IMAGES[product.category];
 
   const handleOrder = () => {
     const msg = `Hello! I would like to order:\n\n*${product.name}* (${product.quantity})\nPrice: ₹${product.price}\n\nPlease confirm availability.`;
@@ -64,35 +65,44 @@ export default function ProductDetailScreen() {
     Linking.openURL(`${WHATSAPP_BASE}?text=${encodeURIComponent(msg)}`);
   };
 
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message: `🌿 *${product.name}* (${product.quantity}) — ₹${product.price}\n\n${product.description}\n\nOrder from Peddi Laxmaiah Ayurvedic Store:\nhttps://wa.me/9182329834`,
+        title: product.name,
+      });
+    } catch {}
+  };
+
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom + 16;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
-        {/* Back button */}
-        <View style={[styles.backRow, { paddingTop: topPadding + 8 }]}>
+        {/* Back + Share row */}
+        <View style={[styles.topRow, { paddingTop: topPadding + 8 }]}>
           <TouchableOpacity
-            style={[styles.backBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => router.back()}
           >
             <Feather name="arrow-left" size={20} color={colors.foreground} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+            onPress={handleShare}
+          >
+            <Feather name="share-2" size={18} color={colors.primary} />
           </TouchableOpacity>
         </View>
 
         {/* Image Hero */}
         <View style={[styles.imageHero, { backgroundColor: categoryColor + "55" }]}>
-          {product.image ? (
-            <Image
-              source={{ uri: product.image }}
-              style={styles.productImage}
-              resizeMode="contain"
-            />
-          ) : (
-            <View style={[styles.imagePlaceholder, { backgroundColor: categoryColor + "99" }]}>
-              <Feather name="package" size={64} color="#5D4037" />
-            </View>
-          )}
+          <Image
+            source={product.image ? { uri: product.image } : categoryImage}
+            style={styles.productImage}
+            resizeMode="cover"
+          />
           {outOfStock && (
             <View style={styles.outOfStockOverlay}>
               <Text style={styles.outOfStockText}>Out of Stock</Text>
@@ -102,7 +112,6 @@ export default function ProductDetailScreen() {
 
         {/* Content */}
         <View style={styles.content}>
-          {/* Header */}
           <View style={styles.productHeader}>
             <View style={[styles.categoryBadge, { backgroundColor: categoryColor }]}>
               <Text style={styles.categoryText}>{product.category}</Text>
@@ -120,10 +129,8 @@ export default function ProductDetailScreen() {
             </View>
           </View>
 
-          {/* Divider */}
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          {/* Description */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
               About This Product
@@ -133,28 +140,36 @@ export default function ProductDetailScreen() {
             </Text>
           </View>
 
-          {/* Benefits */}
-          <View style={[styles.section, { backgroundColor: colors.secondary, borderRadius: 14, padding: 16, marginHorizontal: 0 }]}>
+          <View style={[styles.benefitsCard, { backgroundColor: colors.secondary }]}>
             <Text style={[styles.sectionTitle, { color: colors.primary }]}>
               Key Benefits
             </Text>
             {product.benefits.map((b, i) => (
               <View key={i} style={styles.benefitRow}>
                 <Feather name="check-circle" size={16} color={colors.primary} />
-                <Text style={[styles.benefitText, { color: colors.foreground }]}>
-                  {b}
-                </Text>
+                <Text style={[styles.benefitText, { color: colors.foreground }]}>{b}</Text>
               </View>
             ))}
           </View>
 
-          {/* Delivery note */}
           <View style={[styles.deliveryNote, { backgroundColor: colors.muted, borderColor: colors.border }]}>
             <Feather name="truck" size={16} color={colors.mutedForeground} />
             <Text style={[styles.deliveryText, { color: colors.mutedForeground }]}>
               Home delivery available. Book Rapido or any delivery app from your side. Pay via PhonePe or at store.
             </Text>
           </View>
+
+          {/* Share inline button */}
+          <TouchableOpacity
+            style={[styles.shareRow, { borderColor: colors.border, backgroundColor: colors.card }]}
+            onPress={handleShare}
+          >
+            <Feather name="share-2" size={16} color={colors.primary} />
+            <Text style={[styles.shareText, { color: colors.primary }]}>
+              Share this product with friends & family
+            </Text>
+            <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+          </TouchableOpacity>
         </View>
       </ScrollView>
 
@@ -174,9 +189,7 @@ export default function ProductDetailScreen() {
               onPress={handleConsult}
             >
               <Feather name="help-circle" size={18} color={colors.primary} />
-              <Text style={[styles.consultBtnText, { color: colors.primary }]}>
-                Ask
-              </Text>
+              <Text style={[styles.consultBtnText, { color: colors.primary }]}>Ask</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.orderBtn, { backgroundColor: "#25D366" }]}
@@ -194,42 +207,32 @@ export default function ProductDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  notFound: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
+  notFound: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   notFoundText: { fontSize: 16, fontFamily: "Inter_400Regular" },
   backLink: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  backRow: {
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  iconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   imageHero: {
     height: 260,
-    alignItems: "center",
-    justifyContent: "center",
     position: "relative",
+    overflow: "hidden",
   },
   productImage: {
-    width: "80%",
-    height: "80%",
-  },
-  imagePlaceholder: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    alignItems: "center",
-    justifyContent: "center",
+    width: "100%",
+    height: "100%",
   },
   outOfStockOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -246,10 +249,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
   },
-  content: {
-    padding: 20,
-    gap: 16,
-  },
+  content: { padding: 20, gap: 16 },
   productHeader: { gap: 8 },
   categoryBadge: {
     alignSelf: "flex-start",
@@ -257,53 +257,22 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 20,
   },
-  categoryText: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: "#3E2800",
-  },
-  productName: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-    lineHeight: 30,
-  },
-  priceRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
+  categoryText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#3E2800" },
+  productName: { fontSize: 22, fontFamily: "Inter_700Bold", lineHeight: 30 },
+  priceRow: { flexDirection: "row", alignItems: "baseline", gap: 10 },
+  price: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  quantity: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  divider: { height: 1 },
+  section: { gap: 10 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  description: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 22 },
+  benefitsCard: {
+    padding: 16,
+    borderRadius: 14,
     gap: 10,
   },
-  price: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-  },
-  quantity: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-  },
-  divider: {
-    height: 1,
-  },
-  section: {
-    gap: 10,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
-  },
-  description: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 22,
-  },
-  benefitRow: {
-    flexDirection: "row",
-    gap: 10,
-    alignItems: "center",
-  },
-  benefitText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-  },
+  benefitRow: { flexDirection: "row", gap: 10, alignItems: "center" },
+  benefitText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   deliveryNote: {
     flexDirection: "row",
     gap: 10,
@@ -312,21 +281,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "flex-start",
   },
-  deliveryText: {
-    flex: 1,
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 19,
-  },
-  fixedCta: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: 1,
-  },
-  ctaRow: {
+  deliveryText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
+  shareRow: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
   },
+  shareText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium" },
+  fixedCta: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1 },
+  ctaRow: { flexDirection: "row", gap: 12 },
   consultBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -336,10 +302,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 2,
   },
-  consultBtnText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-  },
+  consultBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   orderBtn: {
     flex: 1,
     flexDirection: "row",
@@ -349,11 +312,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
   },
-  orderBtnText: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  orderBtnText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
   outOfStockCta: {
     flexDirection: "row",
     alignItems: "center",
@@ -362,8 +321,5 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 14,
   },
-  outOfStockCtaText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-  },
+  outOfStockCtaText: { fontSize: 14, fontFamily: "Inter_500Medium" },
 });
