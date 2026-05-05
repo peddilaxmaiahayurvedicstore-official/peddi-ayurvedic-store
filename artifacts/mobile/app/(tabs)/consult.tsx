@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import {
+  Image,
   Linking,
   Platform,
   ScrollView,
@@ -102,6 +103,18 @@ export default function ConsultScreen() {
         <Text style={[styles.sectionTitle, { color: colors.primary }]}>
           Visit Our Store
         </Text>
+
+        {/* Shop Photo */}
+        <View style={styles.shopPhotoWrap}>
+          <Image
+            source={require("../../assets/images/shop_photo.jpg")}
+            style={styles.shopPhoto}
+            resizeMode="cover"
+          />
+          <View style={[styles.shopBadge, { backgroundColor: colors.primary }]}>
+            <Text style={styles.shopBadgeText}>📍 Kukatpally, Hyderabad</Text>
+          </View>
+        </View>
 
         <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.infoRow}>
@@ -243,6 +256,28 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: "Inter_700Bold",
     marginBottom: 4,
+  },
+  shopPhotoWrap: {
+    borderRadius: 14,
+    overflow: "hidden",
+    position: "relative",
+  },
+  shopPhoto: {
+    width: "100%",
+    height: 180,
+  },
+  shopBadge: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  shopBadgeText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
   },
   infoCard: {
     borderRadius: 14,

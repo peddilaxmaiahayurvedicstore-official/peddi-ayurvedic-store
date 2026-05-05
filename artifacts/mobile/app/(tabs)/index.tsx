@@ -116,6 +116,19 @@ export default function HomeScreen() {
           trust and natural healing under present ownership at Kukatpally,
           Hyderabad.
         </Text>
+        {/* Shop Photo */}
+        <View style={styles.shopPhotoContainer}>
+          <Image
+            source={require("../../assets/images/shop_photo.jpg")}
+            style={styles.shopPhoto}
+            resizeMode="cover"
+          />
+          <View style={[styles.shopPhotoLabel, { backgroundColor: colors.primary }]}>
+            <Feather name="map-pin" size={12} color="#fff" />
+            <Text style={styles.shopPhotoLabelText}>Our Store — Kukatpally, Hyderabad</Text>
+          </View>
+        </View>
+
         <View style={[styles.addressCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="map-pin" size={16} color={colors.primary} />
           <Text style={[styles.addressText, { color: colors.mutedForeground }]}>
@@ -283,6 +296,31 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_400Regular",
     lineHeight: 22,
+  },
+  shopPhotoContainer: {
+    borderRadius: 14,
+    overflow: "hidden",
+    position: "relative",
+  },
+  shopPhoto: {
+    width: "100%",
+    height: 180,
+  },
+  shopPhotoLabel: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  shopPhotoLabelText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
   },
   addressCard: {
     flexDirection: "row",
