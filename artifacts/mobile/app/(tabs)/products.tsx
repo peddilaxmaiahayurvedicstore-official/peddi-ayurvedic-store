@@ -22,13 +22,15 @@ import { useColors } from "@/hooks/useColors";
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = (width - 48) / 2;
 
+type FilterOption = ProductCategory | "All" | "Favourites";
+
 export default function ProductsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { products } = useStore();
+  const { products, favoriteIds } = useStore();
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState<ProductCategory | "All">("All");
+  const [activeCategory, setActiveCategory] = useState<FilterOption>("All");
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
@@ -36,12 +38,19 @@ export default function ProductsScreen() {
         search.trim() === "" ||
         p.name.toLowerCase().includes(search.toLowerCase());
       const matchesCategory =
-        activeCategory === "All" || p.category === activeCategory;
+        activeCategory === "All"
+          ? true
+          : activeCategory === "Favourites"
+          ? favoriteIds.has(p.id)
+          : p.category === activeCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [products, search, activeCategory]);
+  }, [products, search, activeCategory, favoriteIds]);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
+  const favCount = favoriteIds.size;
+
+  const allFilters: FilterOption[] = ["All", "Favourites", ...CATEGORIES];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -79,35 +88,54 @@ export default function ProductsScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.categories}
         >
-          {(["All", ...CATEGORIES] as (ProductCategory | "All")[]).map((cat) => (
-            <TouchableOpacity
-              key={cat}
-              style={[
-                styles.categoryChip,
-                {
-                  backgroundColor:
-                    activeCategory === cat ? colors.primary : colors.secondary,
-                  borderColor:
-                    activeCategory === cat ? colors.primary : colors.border,
-                },
-              ]}
-              onPress={() => setActiveCategory(cat)}
-            >
-              <Text
+          {allFilters.map((cat) => {
+            const isActive = activeCategory === cat;
+            const isFavFilter = cat === "Favourites";
+            return (
+              <TouchableOpacity
+                key={cat}
                 style={[
-                  styles.categoryChipText,
+                  styles.categoryChip,
                   {
-                    color:
-                      activeCategory === cat
-                        ? "#fff"
-                        : colors.secondaryForeground,
+                    backgroundColor: isActive
+                      ? isFavFilter
+                        ? "#E53935"
+                        : colors.primary
+                      : colors.secondary,
+                    borderColor: isActive
+                      ? isFavFilter
+                        ? "#E53935"
+                        : colors.primary
+                      : colors.border,
                   },
                 ]}
+                onPress={() => setActiveCategory(cat)}
               >
-                {cat}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                {isFavFilter && (
+                  <Feather
+                    name="heart"
+                    size={12}
+                    color={isActive ? "#fff" : "#E53935"}
+                  />
+                )}
+                <Text
+                  style={[
+                    styles.categoryChipText,
+                    {
+                      color: isActive
+                        ? "#fff"
+                        : isFavFilter
+                        ? "#E53935"
+                        : colors.secondaryForeground,
+                    },
+                  ]}
+                >
+                  {cat}
+                  {isFavFilter && favCount > 0 ? ` (${favCount})` : ""}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       </View>
 
@@ -135,14 +163,27 @@ export default function ProductsScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Feather name="package" size={48} color={colors.mutedForeground} />
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              No products found
-            </Text>
+            {activeCategory === "Favourites" ? (
+              <>
+                <Feather name="heart" size={48} color={colors.mutedForeground} />
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+                  No favourites yet
+                </Text>
+                <Text style={[styles.emptySubText, { color: colors.mutedForeground }]}>
+                  Tap the heart icon on any product to save it here
+                </Text>
+              </>
+            ) : (
+              <>
+                <Feather name="package" size={48} color={colors.mutedForeground} />
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+                  No products found
+                </Text>
+              </>
+            )}
           </View>
         }
         showsVerticalScrollIndicator={false}
-        scrollEnabled={!!filtered.length}
       />
     </View>
   );
@@ -180,6 +221,9 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   categoryChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
@@ -200,9 +244,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 80,
     gap: 12,
+    paddingHorizontal: 32,
   },
   emptyText: {
     fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    textAlign: "center",
+  },
+  emptySubText: {
+    fontSize: 13,
     fontFamily: "Inter_400Regular",
+    textAlign: "center",
+    lineHeight: 20,
   },
 });

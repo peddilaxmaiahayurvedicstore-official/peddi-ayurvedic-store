@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -15,15 +16,33 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useStore } from "@/contexts/StoreContext";
+import { useUser } from "@/contexts/UserContext";
 import { useColors } from "@/hooks/useColors";
+
+async function sendThankYouNotification(rating: number) {
+  if (Platform.OS === "web") return;
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Thank you for your review! 🌿",
+        body:
+          rating >= 4
+            ? "We are glad you loved our products. Your feedback means the world to us!"
+            : "Thank you for your honest feedback. We will keep improving!",
+      },
+      trigger: null,
+    });
+  } catch {}
+}
 
 export default function AddReviewScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { addReview } = useStore();
+  const { user } = useUser();
 
-  const [name, setName] = useState("");
+  const [name, setName] = useState(user?.name ?? "");
   const [rating, setRating] = useState(0);
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -31,7 +50,7 @@ export default function AddReviewScreen() {
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom + 16;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim()) {
       Alert.alert("Name required", "Please enter your name.");
       return;
@@ -45,6 +64,7 @@ export default function AddReviewScreen() {
       return;
     }
     addReview({ name: name.trim(), rating, message: message.trim() });
+    await sendThankYouNotification(rating);
     setSubmitted(true);
   };
 
@@ -123,6 +143,14 @@ export default function AddReviewScreen() {
             onChangeText={setName}
             maxLength={40}
           />
+          {user?.name && name === user.name && (
+            <View style={styles.autoFillBadge}>
+              <Feather name="check-circle" size={12} color={colors.primary} />
+              <Text style={[styles.autoFillText, { color: colors.primary }]}>
+                Auto-filled from your profile
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Star Rating */}
@@ -239,6 +267,15 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Inter_400Regular",
     textAlign: "right",
+  },
+  autoFillBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  autoFillText: {
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
   },
   starPicker: {
     flexDirection: "row",

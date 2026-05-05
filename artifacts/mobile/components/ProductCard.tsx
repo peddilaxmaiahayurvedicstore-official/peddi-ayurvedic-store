@@ -30,8 +30,9 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export default function ProductCard({ product, onPress, style }: ProductCardProps) {
   const colors = useColors();
-  const { isOutOfStock } = useStore();
+  const { isOutOfStock, isFavorite, toggleFavorite } = useStore();
   const outOfStock = isOutOfStock(product.id);
+  const fav = isFavorite(product.id);
   const categoryColor = CATEGORY_COLORS[product.category] ?? "#E8E0D4";
   const categoryImage = CATEGORY_IMAGES[product.category];
 
@@ -52,6 +53,18 @@ export default function ProductCard({ product, onPress, style }: ProductCardProp
             <Text style={styles.outOfStockText}>Out of Stock</Text>
           </View>
         )}
+        {/* Favourite Heart Button */}
+        <TouchableOpacity
+          style={[
+            styles.favBtn,
+            { backgroundColor: fav ? "rgba(229,57,53,0.9)" : "rgba(255,255,255,0.88)" },
+          ]}
+          onPress={() => toggleFavorite(product.id)}
+          activeOpacity={0.8}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        >
+          <Feather name="heart" size={14} color={fav ? "#fff" : "#888"} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.info}>
@@ -108,6 +121,16 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 10,
     fontFamily: "Inter_600SemiBold",
+  },
+  favBtn: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
   },
   info: {
     padding: 12,

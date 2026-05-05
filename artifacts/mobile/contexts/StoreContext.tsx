@@ -13,6 +13,7 @@ const ADMIN_PASSWORD = "Laxmaiah 2009";
 const OUT_OF_STOCK_KEY = "@store_out_of_stock";
 const PRODUCT_IMAGES_KEY = "@store_product_images";
 const REVIEWS_KEY = "@store_reviews";
+const FAVORITES_KEY = "@store_favorites";
 
 export interface Review {
   id: string;
@@ -71,6 +72,9 @@ interface StoreContextType {
   addReview: (review: Omit<Review, "id" | "date">) => void;
   deleteReview: (reviewId: string) => void;
   averageRating: number;
+  favoriteIds: Set<string>;
+  toggleFavorite: (productId: string) => void;
+  isFavorite: (productId: string) => boolean;
 }
 
 const StoreContext = createContext<StoreContextType | null>(null);
@@ -80,6 +84,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [outOfStockIds, setOutOfStockIds] = useState<Set<string>>(new Set());
   const [productImages, setProductImages] = useState<Record<string, string>>({});
   const [reviews, setReviews] = useState<Review[]>(SEED_REVIEWS);
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     AsyncStorage.getItem(OUT_OF_STOCK_KEY).then((val) => {
@@ -95,6 +100,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       } else {
         AsyncStorage.setItem(REVIEWS_KEY, JSON.stringify(SEED_REVIEWS));
       }
+    });
+    AsyncStorage.getItem(FAVORITES_KEY).then((val) => {
+      if (val) setFavoriteIds(new Set(JSON.parse(val) as string[]));
     });
   }, []);
 
@@ -151,9 +159,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const toggleFavorite = useCallback((productId: string) => {
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      next.has(productId) ? next.delete(productId) : next.add(productId);
+      AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(next)));
+      return next;
+    });
+  }, []);
+
+  const isFavorite = useCallback(
+    (productId: string) => favoriteIds.has(productId),
+    [favoriteIds]
+  );
+
   const averageRating =
     reviews.length > 0
-      ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10
+      ? Math.round(
+          (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10
+        ) / 10
       : 0;
 
   const products = PRODUCTS.map((p) => ({
@@ -177,6 +201,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         addReview,
         deleteReview,
         averageRating,
+        favoriteIds,
+        toggleFavorite,
+        isFavorite,
       }}
     >
       {children}

@@ -5,8 +5,8 @@ import {
   Alert,
   FlatList,
   Image,
+  Modal,
   Platform,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useStore } from "@/contexts/StoreContext";
+import { useUser } from "@/contexts/UserContext";
 import { useColors } from "@/hooks/useColors";
 
 type AdminTab = "products" | "reviews";
@@ -47,10 +48,12 @@ export default function AdminScreen() {
     reviews,
     deleteReview,
   } = useStore();
+  const { user, signOut } = useUser();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
   const [showPassword, setShowPassword] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
 
@@ -84,19 +87,15 @@ export default function AdminScreen() {
     }
   };
 
-  const confirmDelete = (reviewId: string, name: string) => {
-    Alert.alert(
-      "Delete Review",
-      `Remove review by ${name}? This cannot be undone.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => deleteReview(reviewId),
-        },
-      ]
-    );
+  const handleDeletePress = (id: string, name: string) => {
+    setDeleteTarget({ id, name });
+  };
+
+  const confirmDelete = () => {
+    if (deleteTarget) {
+      deleteReview(deleteTarget.id);
+      setDeleteTarget(null);
+    }
   };
 
   if (!isAdminLoggedIn) {
@@ -174,6 +173,49 @@ export default function AdminScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Delete Confirmation Modal */}
+      <Modal
+        visible={!!deleteTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteTarget(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.modalIconWrap, { backgroundColor: "#FFEBEE" }]}>
+              <Feather name="trash-2" size={24} color="#C62828" />
+            </View>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+              Delete Review
+            </Text>
+            <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>
+              Remove review by{" "}
+              <Text style={{ fontFamily: "Inter_700Bold", color: colors.foreground }}>
+                {deleteTarget?.name}
+              </Text>
+              ?{"\n"}This cannot be undone.
+            </Text>
+            <View style={styles.modalBtns}>
+              <TouchableOpacity
+                style={[styles.modalCancelBtn, { borderColor: colors.border, backgroundColor: colors.muted }]}
+                onPress={() => setDeleteTarget(null)}
+              >
+                <Text style={[styles.modalCancelText, { color: colors.foreground }]}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalDeleteBtn}
+                onPress={confirmDelete}
+              >
+                <Feather name="trash-2" size={14} color="#fff" />
+                <Text style={styles.modalDeleteText}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Admin Header */}
       <View
         style={[
@@ -181,7 +223,12 @@ export default function AdminScreen() {
           { paddingTop: topPadding + 12, backgroundColor: colors.primary },
         ]}
       >
-        <Text style={styles.adminTitle}>Admin Panel</Text>
+        <View>
+          <Text style={styles.adminTitle}>Admin Panel</Text>
+          {user && (
+            <Text style={styles.adminSubtitle}>Signed in as {user.name}</Text>
+          )}
+        </View>
         <TouchableOpacity style={styles.logoutBtn} onPress={adminLogout}>
           <Feather name="log-out" size={18} color="#fff" />
           <Text style={styles.logoutText}>Logout</Text>
@@ -361,10 +408,10 @@ export default function AdminScreen() {
 
               {/* Delete */}
               <TouchableOpacity
-                style={[styles.deleteBtn, { backgroundColor: colors.destructive + "15" }]}
-                onPress={() => confirmDelete(item.id, item.name)}
+                style={[styles.deleteBtn, { backgroundColor: "#FFEBEE" }]}
+                onPress={() => handleDeletePress(item.id, item.name)}
               >
-                <Feather name="trash-2" size={16} color={colors.destructive} />
+                <Feather name="trash-2" size={16} color="#C62828" />
               </TouchableOpacity>
             </View>
           )}
@@ -448,6 +495,12 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   adminTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
+  adminSubtitle: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.75)",
+    marginTop: 2,
+  },
   logoutBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -556,4 +609,70 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  modalBox: {
+    width: "100%",
+    maxWidth: 340,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 24,
+    alignItems: "center",
+    gap: 12,
+  },
+  modalIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+  },
+  modalBody: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
+    lineHeight: 21,
+  },
+  modalBtns: {
+    flexDirection: "row",
+    gap: 10,
+    width: "100%",
+    marginTop: 4,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  modalCancelText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
+  modalDeleteBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: "#C62828",
+  },
+  modalDeleteText: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+  },
 });

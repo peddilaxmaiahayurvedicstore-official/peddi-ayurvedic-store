@@ -19,9 +19,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
 import { useStore } from "@/contexts/StoreContext";
+import { useUser } from "@/contexts/UserContext";
 import ProductCard from "@/components/ProductCard";
 
 const WHATSAPP_LINK = "https://wa.me/9182329834";
+const MAPS_LINK = "https://maps.app.goo.gl/rUNUGPr1JUwrUqWe9";
 const { width } = Dimensions.get("window");
 
 const LEGACY = [
@@ -36,10 +38,12 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { products, reviews, averageRating } = useStore();
+  const { user } = useUser();
 
   const featured = products.slice(0, 6);
 
   const openWhatsApp = () => Linking.openURL(WHATSAPP_LINK);
+  const openMaps = () => Linking.openURL(MAPS_LINK);
 
   const handleShare = async () => {
     try {
@@ -72,6 +76,13 @@ export default function HomeScreen() {
             style={styles.logoImage}
             resizeMode="contain"
           />
+          <View style={{ flex: 1, paddingLeft: 10 }}>
+            {user ? (
+              <Text style={styles.welcomeText} numberOfLines={1}>
+                Welcome, {user.name.split(" ")[0]}!
+              </Text>
+            ) : null}
+          </View>
           <View style={styles.headerBtns}>
             <TouchableOpacity style={styles.headerIconBtn} onPress={handleShare}>
               <Feather name="share-2" size={18} color="#fff" />
@@ -146,13 +157,34 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        <View style={[styles.addressCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        {/* Address with Maps button */}
+        <TouchableOpacity
+          style={[styles.addressCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+          onPress={openMaps}
+          activeOpacity={0.8}
+        >
           <Feather name="map-pin" size={16} color={colors.primary} />
-          <Text style={[styles.addressText, { color: colors.mutedForeground }]}>
-            605A, Chaitanya Nagar, Vivekananda Nagar,{"\n"}
-            Kukatpally, Hyderabad, Telangana 500072
-          </Text>
-        </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.addressText, { color: colors.mutedForeground }]}>
+              605A, Chaitanya Nagar, Vivekananda Nagar,{"\n"}
+              Kukatpally, Hyderabad, Telangana 500072
+            </Text>
+          </View>
+          <View style={[styles.directionsBtn, { backgroundColor: colors.primary }]}>
+            <Feather name="navigation" size={12} color="#fff" />
+            <Text style={styles.directionsBtnText}>Directions</Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* Get Directions full button */}
+        <TouchableOpacity
+          style={[styles.mapsBtn, { backgroundColor: "#4285F4" }]}
+          onPress={openMaps}
+          activeOpacity={0.85}
+        >
+          <Feather name="map" size={16} color="#fff" />
+          <Text style={styles.mapsBtnText}>Open in Google Maps</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Featured Products */}
@@ -285,11 +317,16 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   logoImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.4)",
+  },
+  welcomeText: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: "rgba(255,255,255,0.9)",
   },
   headerBtns: {
     flexDirection: "row",
@@ -297,14 +334,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerIconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  waBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -419,7 +448,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
-    alignItems: "flex-start",
+    alignItems: "center",
     marginTop: 4,
   },
   addressText: {
@@ -427,6 +456,32 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     lineHeight: 20,
     flex: 1,
+  },
+  directionsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  directionsBtnText: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
+  },
+  mapsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  mapsBtnText: {
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
   },
   productsGrid: {
     flexDirection: "row",
