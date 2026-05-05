@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "zl3VVnLOnYpmcBc1pF_vn"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "ayurvedic store icon"
+
+[[generated]]
+id = "QvnOgePC4nL-viDOhD5UQ"
+uri = "file://artifacts/mobile/assets/images/hero_banner.png"
+type = "image"
+title = "ayurvedic hero banner"
+
+[[generated]]
+id = "aRlBWI-fBxBqO_85QQ5IQ"
+uri = "file://artifacts/mobile/assets/images/powders.png"
+type = "image"
+title = "ayurvedic powders"
+
+[[generated]]
+id = "4zKqYgIjBelG1Tu4rgAI1"
+uri = "file://artifacts/mobile/assets/images/oils.png"
+type = "image"
+title = "ayurvedic oils"
