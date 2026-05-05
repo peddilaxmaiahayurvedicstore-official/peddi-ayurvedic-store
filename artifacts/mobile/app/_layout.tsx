@@ -28,6 +28,10 @@ function RootLayoutNav() {
         name="product/[id]"
         options={{ headerShown: false, presentation: "card" }}
       />
+      <Stack.Screen
+        name="add-review"
+        options={{ headerShown: false, presentation: "card" }}
+      />
     </Stack>
   );
 }

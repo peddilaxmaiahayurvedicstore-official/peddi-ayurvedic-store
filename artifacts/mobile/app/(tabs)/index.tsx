@@ -13,6 +13,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
+import ReviewCard from "@/components/ReviewCard";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
@@ -33,7 +35,7 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { products } = useStore();
+  const { products, reviews, averageRating } = useStore();
 
   const featured = products.slice(0, 6);
 
@@ -181,6 +183,67 @@ export default function HomeScreen() {
             />
           ))}
         </View>
+      </View>
+
+      {/* Reviews Section */}
+      <View style={[styles.reviewsSection, { backgroundColor: colors.secondary }]}>
+        {/* Header row */}
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+              Customer Reviews
+            </Text>
+            <View style={styles.ratingRow}>
+              {Array.from({ length: 5 }, (_, i) => (
+                <Text
+                  key={i}
+                  style={[
+                    styles.ratingStar,
+                    { color: i < Math.round(averageRating) ? "#F5A623" : colors.border },
+                  ]}
+                >
+                  ★
+                </Text>
+              ))}
+              <Text style={[styles.ratingText, { color: colors.mutedForeground }]}>
+                {averageRating} · {reviews.length} reviews
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity
+            style={[styles.writeReviewBtn, { backgroundColor: colors.primary }]}
+            onPress={() => router.push("/add-review")}
+          >
+            <Feather name="edit-3" size={14} color="#fff" />
+            <Text style={styles.writeReviewText}>Rate Us</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Horizontal review cards */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.reviewsScroll}
+        >
+          {reviews.slice(0, 10).map((review) => (
+            <ReviewCard key={review.id} review={review} />
+          ))}
+          {/* Add review card */}
+          <TouchableOpacity
+            style={[styles.addReviewCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+            onPress={() => router.push("/add-review")}
+          >
+            <View style={[styles.addReviewIcon, { backgroundColor: colors.primary + "18" }]}>
+              <Feather name="plus" size={28} color={colors.primary} />
+            </View>
+            <Text style={[styles.addReviewTitle, { color: colors.foreground }]}>
+              Share Your{"\n"}Experience
+            </Text>
+            <Text style={[styles.addReviewSub, { color: colors.mutedForeground }]}>
+              Tap to review
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
       </View>
 
       {/* Delivery Info */}
@@ -404,5 +467,68 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_700Bold",
     color: "#fff",
+  },
+  reviewsSection: {
+    padding: 20,
+    gap: 14,
+  },
+  ratingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    marginTop: 4,
+  },
+  ratingStar: {
+    fontSize: 16,
+  },
+  ratingText: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    marginLeft: 6,
+  },
+  writeReviewBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+  },
+  writeReviewText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
+  },
+  reviewsScroll: {
+    gap: 12,
+    paddingBottom: 4,
+  },
+  addReviewCard: {
+    width: 160,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    padding: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    minHeight: 160,
+  },
+  addReviewIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addReviewTitle: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  addReviewSub: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
   },
 });

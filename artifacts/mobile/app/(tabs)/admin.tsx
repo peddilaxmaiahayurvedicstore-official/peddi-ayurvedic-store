@@ -6,6 +6,7 @@ import {
   FlatList,
   Image,
   Platform,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -18,12 +19,38 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStore } from "@/contexts/StoreContext";
 import { useColors } from "@/hooks/useColors";
 
+type AdminTab = "products" | "reviews";
+
+function formatDate(iso: string) {
+  try {
+    return new Date(iso).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
 export default function AdminScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { isAdminLoggedIn, adminLogin, adminLogout, products, toggleOutOfStock, isOutOfStock, updateProductImage } = useStore();
+  const {
+    isAdminLoggedIn,
+    adminLogin,
+    adminLogout,
+    products,
+    toggleOutOfStock,
+    isOutOfStock,
+    updateProductImage,
+    reviews,
+    deleteReview,
+  } = useStore();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState<AdminTab>("products");
+  const [showPassword, setShowPassword] = useState(false);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
 
@@ -40,7 +67,10 @@ export default function AdminScreen() {
   const handlePickImage = async (productId: string) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("Permission needed", "Please allow photo library access to change product images.");
+      Alert.alert(
+        "Permission needed",
+        "Please allow photo library access to change product images."
+      );
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -54,10 +84,35 @@ export default function AdminScreen() {
     }
   };
 
+  const confirmDelete = (reviewId: string, name: string) => {
+    Alert.alert(
+      "Delete Review",
+      `Remove review by ${name}? This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => deleteReview(reviewId),
+        },
+      ]
+    );
+  };
+
   if (!isAdminLoggedIn) {
     return (
-      <View style={[styles.loginContainer, { backgroundColor: colors.background, paddingTop: topPadding + 40 }]}>
-        <View style={[styles.loginCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View
+        style={[
+          styles.loginContainer,
+          { backgroundColor: colors.background, paddingTop: topPadding + 40 },
+        ]}
+      >
+        <View
+          style={[
+            styles.loginCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
           <View style={[styles.lockIcon, { backgroundColor: colors.primary + "18" }]}>
             <Feather name="lock" size={32} color={colors.primary} />
           </View>
@@ -65,25 +120,40 @@ export default function AdminScreen() {
             Admin Login
           </Text>
           <Text style={[styles.loginSub, { color: colors.mutedForeground }]}>
-            Enter your password to manage products
+            Enter your password to manage products & reviews
           </Text>
 
-          <TextInput
-            style={[
-              styles.passwordInput,
-              {
-                backgroundColor: colors.muted,
-                borderColor: error ? colors.destructive : colors.border,
-                color: colors.foreground,
-              },
-            ]}
-            placeholder="Enter password"
-            placeholderTextColor={colors.mutedForeground}
-            secureTextEntry
-            value={password}
-            onChangeText={(t) => { setPassword(t); setError(""); }}
-            onSubmitEditing={handleLogin}
-          />
+          <View style={styles.passwordRow}>
+            <TextInput
+              style={[
+                styles.passwordInput,
+                {
+                  backgroundColor: colors.muted,
+                  borderColor: error ? colors.destructive : colors.border,
+                  color: colors.foreground,
+                },
+              ]}
+              placeholder="Enter password"
+              placeholderTextColor={colors.mutedForeground}
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={(t) => {
+                setPassword(t);
+                setError("");
+              }}
+              onSubmitEditing={handleLogin}
+            />
+            <TouchableOpacity
+              style={[styles.eyeBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+              onPress={() => setShowPassword((v) => !v)}
+            >
+              <Feather
+                name={showPassword ? "eye-off" : "eye"}
+                size={18}
+                color={colors.mutedForeground}
+              />
+            </TouchableOpacity>
+          </View>
 
           {error ? (
             <Text style={[styles.errorText, { color: colors.destructive }]}>
@@ -105,7 +175,12 @@ export default function AdminScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Admin Header */}
-      <View style={[styles.adminHeader, { paddingTop: topPadding + 12, backgroundColor: colors.primary }]}>
+      <View
+        style={[
+          styles.adminHeader,
+          { paddingTop: topPadding + 12, backgroundColor: colors.primary },
+        ]}
+      >
         <Text style={styles.adminTitle}>Admin Panel</Text>
         <TouchableOpacity style={styles.logoutBtn} onPress={adminLogout}>
           <Feather name="log-out" size={18} color="#fff" />
@@ -113,63 +188,188 @@ export default function AdminScreen() {
         </TouchableOpacity>
       </View>
 
-      <Text style={[styles.listHeader, { color: colors.mutedForeground, backgroundColor: colors.muted }]}>
-        {products.length} products — toggle Out of Stock or change photos
-      </Text>
+      {/* Segment Control */}
+      <View style={[styles.segmentBar, { backgroundColor: colors.muted, borderBottomColor: colors.border }]}>
+        <TouchableOpacity
+          style={[
+            styles.segment,
+            activeTab === "products" && { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          onPress={() => setActiveTab("products")}
+        >
+          <Feather
+            name="grid"
+            size={15}
+            color={activeTab === "products" ? colors.primary : colors.mutedForeground}
+          />
+          <Text
+            style={[
+              styles.segmentText,
+              { color: activeTab === "products" ? colors.primary : colors.mutedForeground },
+            ]}
+          >
+            Products ({products.length})
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.segment,
+            activeTab === "reviews" && { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          onPress={() => setActiveTab("reviews")}
+        >
+          <Feather
+            name="star"
+            size={15}
+            color={activeTab === "reviews" ? colors.primary : colors.mutedForeground}
+          />
+          <Text
+            style={[
+              styles.segmentText,
+              { color: activeTab === "reviews" ? colors.primary : colors.mutedForeground },
+            ]}
+          >
+            Reviews ({reviews.length})
+          </Text>
+        </TouchableOpacity>
+      </View>
 
-      <FlatList
-        data={products}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{
-          paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 80,
-        }}
-        renderItem={({ item }) => {
-          const outOfStock = isOutOfStock(item.id);
-          return (
-            <View style={[styles.productRow, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-              {/* Thumbnail */}
-              <TouchableOpacity
-                style={[styles.thumb, { backgroundColor: colors.muted }]}
-                onPress={() => handlePickImage(item.id)}
+      {/* Products Tab */}
+      {activeTab === "products" && (
+        <FlatList
+          data={products}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{
+            paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 80,
+          }}
+          renderItem={({ item }) => {
+            const outOfStock = isOutOfStock(item.id);
+            return (
+              <View
+                style={[
+                  styles.productRow,
+                  {
+                    backgroundColor: colors.card,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
               >
-                {item.image ? (
-                  <Image source={{ uri: item.image }} style={styles.thumbImage} />
-                ) : (
-                  <Feather name="camera" size={20} color={colors.mutedForeground} />
-                )}
-                <View style={styles.editBadge}>
-                  <Feather name="edit-2" size={10} color="#fff" />
-                </View>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.thumb, { backgroundColor: colors.muted }]}
+                  onPress={() => handlePickImage(item.id)}
+                >
+                  {item.image ? (
+                    <Image source={{ uri: item.image }} style={styles.thumbImage} />
+                  ) : (
+                    <Feather name="camera" size={20} color={colors.mutedForeground} />
+                  )}
+                  <View style={[styles.editBadge, { backgroundColor: colors.primary }]}>
+                    <Feather name="edit-2" size={10} color="#fff" />
+                  </View>
+                </TouchableOpacity>
 
-              {/* Info */}
-              <View style={styles.productInfo}>
-                <Text style={[styles.productName, { color: colors.foreground }]} numberOfLines={2}>
-                  {item.name}
-                </Text>
-                <Text style={[styles.productMeta, { color: colors.mutedForeground }]}>
-                  {item.quantity} · ₹{item.price}
-                </Text>
-              </View>
-
-              {/* Toggle */}
-              <View style={styles.toggleArea}>
-                {outOfStock && (
-                  <Text style={[styles.stockLabel, { color: colors.destructive }]}>
-                    Out
+                <View style={styles.productInfo}>
+                  <Text
+                    style={[styles.productName, { color: colors.foreground }]}
+                    numberOfLines={2}
+                  >
+                    {item.name}
                   </Text>
-                )}
-                <Switch
-                  value={outOfStock}
-                  onValueChange={() => toggleOutOfStock(item.id)}
-                  trackColor={{ false: colors.border, true: colors.destructive + "88" }}
-                  thumbColor={outOfStock ? colors.destructive : colors.mutedForeground}
-                />
+                  <Text style={[styles.productMeta, { color: colors.mutedForeground }]}>
+                    {item.quantity} · ₹{item.price}
+                  </Text>
+                </View>
+
+                <View style={styles.toggleArea}>
+                  {outOfStock && (
+                    <Text style={[styles.stockLabel, { color: colors.destructive }]}>Out</Text>
+                  )}
+                  <Switch
+                    value={outOfStock}
+                    onValueChange={() => toggleOutOfStock(item.id)}
+                    trackColor={{ false: colors.border, true: colors.destructive + "88" }}
+                    thumbColor={outOfStock ? colors.destructive : colors.mutedForeground}
+                  />
+                </View>
               </View>
+            );
+          }}
+        />
+      )}
+
+      {/* Reviews Tab */}
+      {activeTab === "reviews" && (
+        <FlatList
+          data={reviews}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{
+            paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 80,
+          }}
+          ListEmptyComponent={
+            <View style={styles.emptyReviews}>
+              <Feather name="star" size={40} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+                No customer reviews yet
+              </Text>
             </View>
-          );
-        }}
-      />
+          }
+          renderItem={({ item }) => (
+            <View
+              style={[
+                styles.reviewRow,
+                { backgroundColor: colors.card, borderBottomColor: colors.border },
+              ]}
+            >
+              {/* Avatar */}
+              <View style={[styles.reviewAvatar, { backgroundColor: colors.primary + "20" }]}>
+                <Text style={[styles.reviewAvatarText, { color: colors.primary }]}>
+                  {item.name.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+
+              {/* Content */}
+              <View style={styles.reviewContent}>
+                <View style={styles.reviewTopRow}>
+                  <Text style={[styles.reviewName, { color: colors.foreground }]}>
+                    {item.name}
+                  </Text>
+                  <Text style={[styles.reviewDate, { color: colors.mutedForeground }]}>
+                    {formatDate(item.date)}
+                  </Text>
+                </View>
+                {/* Stars */}
+                <View style={styles.reviewStars}>
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <Text
+                      key={i}
+                      style={[
+                        styles.reviewStar,
+                        { color: i < item.rating ? "#F5A623" : colors.border },
+                      ]}
+                    >
+                      ★
+                    </Text>
+                  ))}
+                </View>
+                <Text
+                  style={[styles.reviewMessage, { color: colors.mutedForeground }]}
+                  numberOfLines={3}
+                >
+                  "{item.message}"
+                </Text>
+              </View>
+
+              {/* Delete */}
+              <TouchableOpacity
+                style={[styles.deleteBtn, { backgroundColor: colors.destructive + "15" }]}
+                onPress={() => confirmDelete(item.id, item.name)}
+              >
+                <Feather name="trash-2" size={16} color={colors.destructive} />
+              </TouchableOpacity>
+            </View>
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -198,24 +398,34 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4,
   },
-  loginTitle: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-  },
+  loginTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
   loginSub: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
     textAlign: "center",
   },
-  passwordInput: {
+  passwordRow: {
+    flexDirection: "row",
     width: "100%",
+    gap: 8,
+    alignItems: "center",
+  },
+  passwordInput: {
+    flex: 1,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 13,
     fontSize: 15,
     fontFamily: "Inter_400Regular",
-    marginTop: 4,
+  },
+  eyeBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   errorText: {
     fontSize: 13,
@@ -229,11 +439,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 4,
   },
-  loginBtnText: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  loginBtnText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
   adminHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -241,11 +447,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 16,
   },
-  adminTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  adminTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
   logoutBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -255,19 +457,25 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 20,
   },
-  logoutText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
+  logoutText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  segmentBar: {
+    flexDirection: "row",
+    padding: 6,
+    gap: 4,
+    borderBottomWidth: 1,
   },
-  listHeader: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+  segment: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "transparent",
   },
+  segmentText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   productRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -284,16 +492,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "visible",
   },
-  thumbImage: {
-    width: 52,
-    height: 52,
-    borderRadius: 10,
-  },
+  thumbImage: { width: 52, height: 52, borderRadius: 10 },
   editBadge: {
     position: "absolute",
     bottom: -4,
     right: -4,
-    backgroundColor: "#1B5E20",
     width: 20,
     height: 20,
     borderRadius: 10,
@@ -301,22 +504,56 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   productInfo: { flex: 1 },
-  productName: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    lineHeight: 19,
+  productName: { fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 19 },
+  productMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  toggleArea: { alignItems: "center", gap: 2 },
+  stockLabel: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
+  reviewRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
   },
-  productMeta: {
+  reviewAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  reviewAvatarText: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  reviewContent: { flex: 1, gap: 3 },
+  reviewTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  reviewName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  reviewDate: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  reviewStars: { flexDirection: "row" },
+  reviewStar: { fontSize: 14 },
+  reviewMessage: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
+    lineHeight: 18,
+    fontStyle: "italic",
     marginTop: 2,
   },
-  toggleArea: {
+  deleteBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: "center",
-    gap: 2,
+    justifyContent: "center",
+    flexShrink: 0,
   },
-  stockLabel: {
-    fontSize: 10,
-    fontFamily: "Inter_600SemiBold",
+  emptyReviews: {
+    alignItems: "center",
+    paddingTop: 80,
+    gap: 12,
   },
+  emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
 });
