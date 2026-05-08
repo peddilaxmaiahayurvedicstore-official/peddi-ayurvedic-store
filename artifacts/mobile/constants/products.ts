@@ -1,12 +1,24 @@
+export interface ProductHighlight {
+  label: string;
+  value: string;
+}
+
 export interface Product {
   id: string;
   name: string;
   quantity: string;
   price: number;
+  mrp?: number;
   category: ProductCategory;
   description: string;
   benefits: string[];
   image: string | null;
+  highlights?: ProductHighlight[];
+  howToUse?: string;
+  ingredients?: string;
+  safetyInfo?: string;
+  composition?: string;
+  isCustom?: boolean;
 }
 
 export type ProductCategory =
@@ -32,11 +44,25 @@ export const PRODUCTS: Product[] = [
     name: "Kasturi Pasupu Powder",
     quantity: "500g",
     price: 300,
+    mrp: 400,
     category: "Powders",
     description:
       "Pure kasturi turmeric powder known for its exceptional medicinal and cosmetic properties. A prized ingredient in traditional Ayurvedic beauty rituals.",
     benefits: ["Brightens skin", "Anti-inflammatory", "Natural antiseptic"],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Powder" },
+      { label: "Product Benefits", value: "Brightens skin, Anti-inflammatory, Natural antiseptic" },
+      { label: "Scent", value: "Natural Turmeric" },
+      { label: "Material Type", value: "Chemical Free, Preservative Free" },
+      { label: "Skin Type", value: "All" },
+    ],
+    howToUse:
+      "Mix 1–2 teaspoons of Kasturi Pasupu with rose water or milk to form a smooth paste. Apply evenly on cleansed face. Leave for 15–20 minutes, then rinse with lukewarm water. Use 2–3 times a week for best results.",
+    ingredients: "Pure Kasturi Turmeric (Curcuma aromatica)",
+    safetyInfo: "For external use only. Avoid contact with eyes.",
+    composition: "100% Natural Kasturi Turmeric Powder",
   },
   {
     id: "2",
@@ -48,17 +74,37 @@ export const PRODUCTS: Product[] = [
       "Whole unprocessed kasturi turmeric rhizomes. Premium quality, sourced directly from trusted farms.",
     benefits: ["Pure & unprocessed", "Strong fragrance", "Highly medicinal"],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Raw Whole" },
+      { label: "Product Benefits", value: "Strong medicinal properties, Natural fragrance" },
+      { label: "Scent", value: "Strong Turmeric" },
+      { label: "Material Type", value: "100% Natural, Unprocessed" },
+    ],
+    safetyInfo: "Store in a cool, dry place.",
   },
   {
     id: "3",
     name: "Bhringraj Powder",
     quantity: "250g",
     price: 150,
+    mrp: 200,
     category: "Powders",
     description:
       "Bhringraj (Eclipta alba) powder — the king of herbs for hair. Helps prevent hair fall and promotes lustrous, thick hair growth.",
     benefits: ["Reduces hair fall", "Promotes hair growth", "Nourishes scalp"],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Powder" },
+      { label: "Product Benefits", value: "Reduces hair fall, Promotes hair growth, Nourishes scalp" },
+      { label: "Target Body Part", value: "Hair, Scalp" },
+      { label: "Material Type", value: "Chemical Free, Organic" },
+    ],
+    howToUse:
+      "Mix Bhringraj powder with warm coconut oil or water to form a paste. Apply to scalp and hair roots. Leave for 30–45 minutes, then wash with mild shampoo. Use twice a week for best results.",
+    ingredients: "Bhringraj (Eclipta alba) — 100% pure dried herb powder",
+    safetyInfo: "For external use only.",
   },
   {
     id: "4",
@@ -74,6 +120,19 @@ export const PRODUCTS: Product[] = [
       "Time-tested formula",
     ],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Powder" },
+      { label: "Product Benefits", value: "Supports healthy blood sugar levels" },
+      { label: "Active Ingredients", value: "Bitter Gourd, Fenugreek, Jamun seed, Gurmar" },
+      { label: "Material Type", value: "Herbal, Natural" },
+    ],
+    howToUse:
+      "Take 1/2 teaspoon with warm water twice daily before meals. Consult a physician before starting any herbal supplement regimen.",
+    ingredients:
+      "Bitter Gourd (Momordica charantia), Fenugreek (Trigonella foenum-graecum), Jamun Seed (Syzygium cumini), Gurmar (Gymnema sylvestre)",
+    safetyInfo:
+      "Consult your physician before use. Not a substitute for prescribed medication. Keep out of reach of children.",
   },
   {
     id: "5",
@@ -85,6 +144,18 @@ export const PRODUCTS: Product[] = [
       "Traditional herbal hair wash powder. A chemical-free, natural alternative to shampoo that cleanses, conditions, and strengthens hair.",
     benefits: ["Chemical-free", "Deep cleansing", "Strengthens hair"],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Powder" },
+      { label: "Product Benefits", value: "Deep cleansing, Conditions hair, Chemical-free" },
+      { label: "Target Body Part", value: "Hair, Scalp" },
+      { label: "Scent", value: "Natural Herbal" },
+      { label: "Material Type", value: "Chemical Free, Sulphate Free" },
+    ],
+    howToUse:
+      "Mix 2–3 tablespoons with water to form a paste. Apply to wet hair and scalp, massage gently, and rinse thoroughly. Use as a replacement for shampoo.",
+    ingredients: "Shikakai, Reetha (Soap Nut), Amla, Hibiscus, Bhringraj",
+    safetyInfo: "For external use only. Avoid contact with eyes.",
   },
   {
     id: "6",
@@ -179,11 +250,24 @@ export const PRODUCTS: Product[] = [
     name: "Bhringraj Hair Oil",
     quantity: "100ml",
     price: 199,
+    mrp: 250,
     category: "Oils",
     description:
       "Cold-pressed Bhringraj hair oil infused with traditional Ayurvedic herbs. Deeply nourishes roots and promotes healthy, thick hair growth.",
     benefits: ["Prevents hair fall", "Promotes growth", "Deep nourishment"],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Oil" },
+      { label: "Product Benefits", value: "Prevents hair fall, Promotes growth, Deep nourishment" },
+      { label: "Scent", value: "Natural Herbal" },
+      { label: "Target Body Part", value: "Hair, Scalp" },
+      { label: "Material Type", value: "Chemical Free, Natural" },
+    ],
+    howToUse:
+      "Warm the oil slightly. Apply to scalp and hair, massaging gently in circular motions. Leave overnight for best results. Wash with mild shampoo the next morning. Use 2–3 times a week.",
+    ingredients: "Bhringraj extract, Cold-pressed Sesame Oil, Coconut Oil base, Brahmi, Amla",
+    safetyInfo: "For external use only.",
   },
   {
     id: "15",
@@ -300,21 +384,47 @@ export const PRODUCTS: Product[] = [
     name: "Face Pack Powder",
     quantity: "100g",
     price: 350,
+    mrp: 450,
     category: "Skin Care",
     description:
       "A luxurious Ayurvedic face pack blended with sandalwood, turmeric, and herbs for glowing, radiant skin.",
     benefits: ["Glowing skin", "Reduces blemishes", "Natural glow"],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Powder" },
+      { label: "Product Benefits", value: "Glowing skin, Reduces blemishes, Even skin tone" },
+      { label: "Scent", value: "Natural Sandalwood" },
+      { label: "Skin Type", value: "All" },
+      { label: "Material Type", value: "Chemical Free, Natural" },
+    ],
+    howToUse:
+      "Mix 2 teaspoons with rose water or milk. Apply on face and neck. Leave for 15–20 minutes. Wash with cold water. Use twice weekly for glowing skin.",
+    ingredients: "Sandalwood (Chandan), Kasturi Turmeric, Multani Mitti, Rose Petal Powder, Neem",
+    safetyInfo: "For external use only. Patch test recommended for sensitive skin.",
   },
   {
     id: "26",
     name: "Pigmentation Marks Powder",
     quantity: "100g",
     price: 500,
+    mrp: 650,
     category: "Skin Care",
     description:
       "Powerful Ayurvedic formula to reduce pigmentation, dark spots, and uneven skin tone. Premium herbal ingredients.",
     benefits: ["Fades dark spots", "Even skin tone", "Premium formula"],
     image: null,
+    highlights: [
+      { label: "Brand", value: "Peddi Laxmaiah Ayurvedic Store" },
+      { label: "Item Form", value: "Powder" },
+      { label: "Product Benefits", value: "Fades dark spots, Evens skin tone, Reduces pigmentation" },
+      { label: "Skin Type", value: "All" },
+      { label: "Active Ingredients", value: "Antioxidant, Strong anti-inflammatory" },
+      { label: "Material Type", value: "Chemical Free, Natural" },
+    ],
+    howToUse:
+      "Mix with rose water to form a paste. Apply on affected areas. Leave for 20 minutes and rinse. Use daily for visible results in 4–6 weeks.",
+    ingredients: "Kojic Acid (natural), Turmeric extract, Licorice root, Sandalwood, Papaya enzyme",
+    safetyInfo: "For external use only. Avoid sun exposure after application.",
   },
 ];

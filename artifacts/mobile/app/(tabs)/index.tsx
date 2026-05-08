@@ -1,7 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useRef, useState } from "react";
 import {
+  Alert,
   Dimensions,
   Image,
   Linking,
@@ -10,6 +11,7 @@ import {
   Share,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -37,10 +39,16 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { products, reviews, averageRating } = useStore();
+  const { products, reviews, averageRating, getUserReview } = useStore();
   const { user } = useUser();
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [listening, setListening] = useState(false);
+  const searchInputRef = useRef<TextInput>(null);
+
   const featured = products.slice(0, 6);
+  const userKey = user?.email || user?.name || "";
+  const userReview = userKey ? getUserReview(userKey) : undefined;
 
   const openWhatsApp = () => Linking.openURL(WHATSAPP_LINK);
   const openMaps = () => Linking.openURL(MAPS_LINK);
@@ -55,13 +63,68 @@ export default function HomeScreen() {
     } catch {}
   };
 
+  const handleSearch = () => {
+    if (searchQuery.trim()) {
+      router.push({
+        pathname: "/(tabs)/products",
+        params: { search: searchQuery.trim() },
+      });
+    }
+  };
+
+  const handleMicPress = () => {
+    if (Platform.OS === "web") {
+      try {
+        const SpeechRecognition =
+          (window as any).webkitSpeechRecognition ||
+          (window as any).SpeechRecognition;
+        if (SpeechRecognition) {
+          const recognition = new SpeechRecognition();
+          recognition.lang = "en-IN";
+          recognition.interimResults = false;
+          setListening(true);
+          recognition.onresult = (event: any) => {
+            const transcript = event.results[0][0].transcript;
+            setSearchQuery(transcript);
+            setListening(false);
+            router.push({
+              pathname: "/(tabs)/products",
+              params: { search: transcript },
+            });
+          };
+          recognition.onend = () => setListening(false);
+          recognition.onerror = () => setListening(false);
+          recognition.start();
+        } else {
+          Alert.alert("Voice Search", "Voice search is not supported in this browser.");
+        }
+      } catch {
+        Alert.alert("Voice Search", "Voice search unavailable.");
+      }
+    } else {
+      Alert.alert(
+        "Voice Search",
+        "Voice search is available on the web version of the app."
+      );
+    }
+  };
+
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
+
+  const ratingCounts = [5, 4, 3, 2, 1].map((star) => {
+    const count = reviews.filter((r) => r.rating === star).length;
+    const pct =
+      reviews.length > 0 ? Math.round((count / reviews.length) * 100) : 0;
+    return { star, count, pct };
+  });
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 80 }}
+      contentContainerStyle={{
+        paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 80,
+      }}
     >
       {/* Header */}
       <View
@@ -79,9 +142,12 @@ export default function HomeScreen() {
           <View style={{ flex: 1, paddingLeft: 10 }}>
             {user ? (
               <Text style={styles.welcomeText} numberOfLines={1}>
-                Welcome, {user.name.split(" ")[0]}!
+                Hello, {user.name.split(" ")[0]}!
               </Text>
             ) : null}
+            <Text style={styles.storeTagline} numberOfLines={1}>
+              Peddi Laxmaiah Ayurvedic
+            </Text>
           </View>
           <View style={styles.headerBtns}>
             <TouchableOpacity style={styles.headerIconBtn} onPress={handleShare}>
@@ -90,6 +156,39 @@ export default function HomeScreen() {
             <TouchableOpacity style={styles.headerIconBtn} onPress={openWhatsApp}>
               <Feather name="message-circle" size={20} color="#fff" />
             </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Amazon-style Search Bar */}
+        <View style={styles.searchWrapper}>
+          <View style={[styles.searchBar, { backgroundColor: "#fff" }]}>
+            <Feather name="search" size={17} color="#666" style={{ marginLeft: 12 }} />
+            <TextInput
+              ref={searchInputRef}
+              style={styles.searchInput}
+              placeholder="Search products, herbs, oils..."
+              placeholderTextColor="#999"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              onSubmitEditing={handleSearch}
+              returnKeyType="search"
+            />
+            {searchQuery.length > 0 ? (
+              <TouchableOpacity
+                onPress={() => setSearchQuery("")}
+                style={styles.micBtn}
+              >
+                <Feather name="x" size={17} color="#666" />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity onPress={handleMicPress} style={styles.micBtn}>
+                <Feather
+                  name={listening ? "activity" : "mic"}
+                  size={17}
+                  color={listening ? "#E53935" : "#666"}
+                />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -176,7 +275,6 @@ export default function HomeScreen() {
           </View>
         </TouchableOpacity>
 
-        {/* Get Directions full button */}
         <TouchableOpacity
           style={[styles.mapsBtn, { backgroundColor: "#4285F4" }]}
           onPress={openMaps}
@@ -194,9 +292,7 @@ export default function HomeScreen() {
             Featured Products
           </Text>
           <TouchableOpacity onPress={() => router.push("/(tabs)/products")}>
-            <Text style={[styles.seeAll, { color: colors.accent }]}>
-              See All
-            </Text>
+            <Text style={[styles.seeAll, { color: colors.accent }]}>See All</Text>
           </TouchableOpacity>
         </View>
 
@@ -217,41 +313,87 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Reviews Section */}
+      {/* Customer Reviews — Amazon-style */}
       <View style={[styles.reviewsSection, { backgroundColor: colors.secondary }]}>
-        {/* Header row */}
         <View style={styles.sectionHeader}>
-          <View>
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              Customer Reviews
-            </Text>
-            <View style={styles.ratingRow}>
-              {Array.from({ length: 5 }, (_, i) => (
-                <Text
-                  key={i}
-                  style={[
-                    styles.ratingStar,
-                    { color: i < Math.round(averageRating) ? "#F5A623" : colors.border },
-                  ]}
-                >
-                  ★
-                </Text>
-              ))}
-              <Text style={[styles.ratingText, { color: colors.mutedForeground }]}>
-                {averageRating} · {reviews.length} reviews
-              </Text>
-            </View>
-          </View>
+          <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+            Customer Reviews
+          </Text>
           <TouchableOpacity
             style={[styles.writeReviewBtn, { backgroundColor: colors.primary }]}
             onPress={() => router.push("/add-review")}
           >
-            <Feather name="edit-3" size={14} color="#fff" />
-            <Text style={styles.writeReviewText}>Rate Us</Text>
+            <Feather name={userReview ? "edit-3" : "edit-3"} size={14} color="#fff" />
+            <Text style={styles.writeReviewText}>
+              {userReview ? "Edit Review" : "Rate Us"}
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Horizontal review cards */}
+        {/* Rating Distribution Card */}
+        <View style={[styles.distributionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.distributionRow}>
+            {/* Left: Average */}
+            <View style={styles.avgBlock}>
+              <Text style={[styles.avgNum, { color: colors.foreground }]}>
+                {averageRating.toFixed(1)}
+              </Text>
+              <View style={styles.avgStars}>
+                {Array.from({ length: 5 }, (_, i) => (
+                  <Text
+                    key={i}
+                    style={{
+                      fontSize: 14,
+                      color: i < Math.round(averageRating) ? "#F5A623" : colors.border,
+                    }}
+                  >
+                    ★
+                  </Text>
+                ))}
+              </View>
+              <Text style={[styles.outOf5, { color: colors.mutedForeground }]}>
+                out of 5
+              </Text>
+              <Text style={[styles.globalCount, { color: colors.mutedForeground }]}>
+                {reviews.length} ratings
+              </Text>
+            </View>
+
+            {/* Right: Bars */}
+            <View style={styles.barsBlock}>
+              {ratingCounts.map(({ star, pct }) => (
+                <View key={star} style={styles.barRow}>
+                  <Text style={[styles.barLabel, { color: colors.mutedForeground }]}>
+                    {star}★
+                  </Text>
+                  <View style={[styles.barTrack, { backgroundColor: colors.border }]}>
+                    <View
+                      style={[
+                        styles.barFill,
+                        { width: pct > 0 ? `${pct}%` : 2, backgroundColor: "#F5A623" },
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.barPct, { color: colors.mutedForeground }]}>
+                    {pct}%
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.writeReviewFullBtn, { borderColor: colors.primary }]}
+            onPress={() => router.push("/add-review")}
+          >
+            <Feather name="edit-3" size={15} color={colors.primary} />
+            <Text style={[styles.writeReviewFullText, { color: colors.primary }]}>
+              {userReview ? "Edit Your Review" : "Write a Product Review"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Horizontal review scroll */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -260,7 +402,6 @@ export default function HomeScreen() {
           {reviews.slice(0, 10).map((review) => (
             <ReviewCard key={review.id} review={review} />
           ))}
-          {/* Add review card */}
           <TouchableOpacity
             style={[styles.addReviewCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => router.push("/add-review")}
@@ -298,7 +439,10 @@ export default function HomeScreen() {
       </View>
 
       {/* CTA */}
-      <TouchableOpacity style={[styles.ctaBtn, { backgroundColor: "#25D366" }]} onPress={openWhatsApp}>
+      <TouchableOpacity
+        style={[styles.ctaBtn, { backgroundColor: "#25D366" }]}
+        onPress={openWhatsApp}
+      >
         <Feather name="message-circle" size={20} color="#fff" />
         <Text style={styles.ctaBtnText}>Order via WhatsApp</Text>
       </TouchableOpacity>
@@ -314,19 +458,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 10,
   },
   logoImage: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.4)",
   },
   welcomeText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
     color: "rgba(255,255,255,0.9)",
+  },
+  storeTagline: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.7)",
+    marginTop: 1,
   },
   headerBtns: {
     flexDirection: "row",
@@ -334,15 +484,44 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerIconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
   },
+  searchWrapper: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 10,
+    height: 44,
+    gap: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "#333",
+    padding: 0,
+  },
+  micBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   heroImageContainer: {
-    height: 180,
+    height: 168,
     position: "relative",
   },
   heroImage: {
@@ -357,10 +536,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   heroTagline: {
-    fontSize: 26,
+    fontSize: 24,
     fontFamily: "Inter_700Bold",
     color: "#fff",
-    lineHeight: 34,
+    lineHeight: 32,
   },
   heroBtn: {
     flexDirection: "row",
@@ -373,7 +552,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   heroBtnText: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Inter_600SemiBold",
   },
   legacyRow: {
@@ -488,6 +667,132 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 12,
   },
+  reviewsSection: {
+    padding: 20,
+    gap: 14,
+  },
+  writeReviewBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+  },
+  writeReviewText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
+  },
+  distributionCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 14,
+  },
+  distributionRow: {
+    flexDirection: "row",
+    gap: 16,
+  },
+  avgBlock: {
+    alignItems: "center",
+    gap: 4,
+    minWidth: 70,
+  },
+  avgNum: {
+    fontSize: 36,
+    fontFamily: "Inter_700Bold",
+    lineHeight: 42,
+  },
+  avgStars: {
+    flexDirection: "row",
+    gap: 1,
+  },
+  outOf5: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    marginTop: 2,
+  },
+  globalCount: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+  },
+  barsBlock: {
+    flex: 1,
+    gap: 5,
+  },
+  barRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  barLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
+    width: 22,
+    textAlign: "right",
+  },
+  barTrack: {
+    flex: 1,
+    height: 10,
+    borderRadius: 5,
+    overflow: "hidden",
+  },
+  barFill: {
+    height: "100%",
+    borderRadius: 5,
+    minWidth: 2,
+  },
+  barPct: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    width: 30,
+  },
+  writeReviewFullBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 11,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  writeReviewFullText: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+  },
+  reviewsScroll: {
+    gap: 12,
+    paddingBottom: 4,
+  },
+  addReviewCard: {
+    width: 160,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    padding: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    minHeight: 160,
+  },
+  addReviewIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addReviewTitle: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  addReviewSub: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+  },
   deliveryBanner: {
     margin: 20,
     marginTop: 4,
@@ -522,68 +827,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_700Bold",
     color: "#fff",
-  },
-  reviewsSection: {
-    padding: 20,
-    gap: 14,
-  },
-  ratingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    marginTop: 4,
-  },
-  ratingStar: {
-    fontSize: 16,
-  },
-  ratingText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    marginLeft: 6,
-  },
-  writeReviewBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 20,
-  },
-  writeReviewText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  reviewsScroll: {
-    gap: 12,
-    paddingBottom: 4,
-  },
-  addReviewCard: {
-    width: 160,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    padding: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    minHeight: 160,
-  },
-  addReviewIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  addReviewTitle: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  addReviewSub: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
   },
 });

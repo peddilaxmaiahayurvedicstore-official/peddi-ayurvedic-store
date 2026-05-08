@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Dimensions,
   FlatList,
@@ -29,8 +29,15 @@ export default function ProductsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { products, favoriteIds } = useStore();
-  const [search, setSearch] = useState("");
+  const params = useLocalSearchParams<{ search?: string }>();
+  const [search, setSearch] = useState(params.search ?? "");
   const [activeCategory, setActiveCategory] = useState<FilterOption>("All");
+
+  useEffect(() => {
+    if (params.search) {
+      setSearch(params.search);
+    }
+  }, [params.search]);
 
   const filtered = useMemo(() => {
     return products.filter((p) => {

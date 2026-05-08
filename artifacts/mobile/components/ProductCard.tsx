@@ -75,14 +75,29 @@ export default function ProductCard({ product, onPress, style }: ProductCardProp
           {product.quantity}
         </Text>
         <View style={styles.footer}>
-          <Text style={[styles.price, { color: colors.primary }]}>
-            ₹{product.price}
-          </Text>
-          <View style={[styles.categoryBadge, { backgroundColor: categoryColor + "CC" }]}>
-            <Text style={[styles.categoryText, { color: "#3E2800" }]}>
-              {product.category}
+          <View style={styles.priceBlock}>
+            <Text style={[styles.price, { color: colors.primary }]}>
+              ₹{product.price}
             </Text>
+            {product.mrp && product.mrp > product.price && (
+              <Text style={[styles.mrp, { color: colors.mutedForeground }]}>
+                ₹{product.mrp}
+              </Text>
+            )}
           </View>
+          {product.mrp && product.mrp > product.price ? (
+            <View style={styles.discountBadge}>
+              <Text style={styles.discountText}>
+                {Math.round((1 - product.price / product.mrp) * 100)}% off
+              </Text>
+            </View>
+          ) : (
+            <View style={[styles.categoryBadge, { backgroundColor: categoryColor + "CC" }]}>
+              <Text style={[styles.categoryText, { color: "#3E2800" }]}>
+                {product.category}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
     </TouchableOpacity>
@@ -151,9 +166,29 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 4,
   },
+  priceBlock: {
+    gap: 1,
+  },
   price: {
     fontSize: 16,
     fontFamily: "Inter_700Bold",
+  },
+  mrp: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    textDecorationLine: "line-through",
+  },
+  discountBadge: {
+    backgroundColor: "#E8F5E9",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    alignSelf: "center",
+  },
+  discountText: {
+    fontSize: 10,
+    fontFamily: "Inter_700Bold",
+    color: "#2E7D32",
   },
   categoryBadge: {
     paddingHorizontal: 7,

@@ -77,6 +77,10 @@ function RootLayoutNav() {
         name="add-review"
         options={{ headerShown: false, presentation: "card" }}
       />
+      <Stack.Screen
+        name="admin-product"
+        options={{ headerShown: false, presentation: "card" }}
+      />
     </Stack>
   );
 }

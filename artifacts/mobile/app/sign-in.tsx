@@ -1,6 +1,7 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -14,7 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useUser } from "@/contexts/UserContext";
+import { LAST_PROFILE_KEY, UserProfile, useUser } from "@/contexts/UserContext";
 import { useColors } from "@/hooks/useColors";
 
 export default function SignInScreen() {
@@ -28,9 +29,32 @@ export default function SignInScreen() {
   const [phone, setPhone] = useState("");
   const [nameError, setNameError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [lastProfile, setLastProfile] = useState<UserProfile | null>(null);
+  const [showForm, setShowForm] = useState(false);
 
   const topPadding = Platform.OS === "web" ? 40 : insets.top + 16;
   const bottomPadding = Platform.OS === "web" ? 40 : insets.bottom + 20;
+
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_PROFILE_KEY).then((val) => {
+      if (val) {
+        setLastProfile(JSON.parse(val));
+      } else {
+        setShowForm(true);
+      }
+    });
+  }, []);
+
+  const handleQuickContinue = async () => {
+    if (!lastProfile) return;
+    setLoading(true);
+    try {
+      await signIn(lastProfile);
+      router.replace("/(tabs)");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleContinue = async () => {
     if (!name.trim()) {
@@ -84,146 +108,216 @@ export default function SignInScreen() {
           </View>
         </View>
 
-        {/* Sign-in Card */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.cardHeader}>
-            <View style={[styles.googleIcon, { backgroundColor: "#fff", borderColor: colors.border }]}>
-              <Text style={styles.googleG}>G</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-                Sign in to continue
-              </Text>
-              <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
-                Save favourites & share your reviews
-              </Text>
-            </View>
-          </View>
-
-          {/* Name */}
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.foreground }]}>
-              Full Name <Text style={{ color: colors.destructive }}>*</Text>
-            </Text>
-            <View
-              style={[
-                styles.inputRow,
-                {
-                  backgroundColor: colors.muted,
-                  borderColor: nameError ? colors.destructive : colors.border,
-                },
-              ]}
-            >
-              <Feather name="user" size={16} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.inputText, { color: colors.foreground }]}
-                placeholder="Enter your full name"
-                placeholderTextColor={colors.mutedForeground}
-                value={name}
-                onChangeText={(t) => {
-                  setName(t);
-                  setNameError("");
-                }}
-                autoCapitalize="words"
-                returnKeyType="next"
-              />
-            </View>
-            {nameError ? (
-              <Text style={[styles.errorText, { color: colors.destructive }]}>
-                {nameError}
-              </Text>
-            ) : null}
-          </View>
-
-          {/* Email */}
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.foreground }]}>
-              Email Address{" "}
-              <Text style={[styles.optionalTag, { color: colors.mutedForeground }]}>
-                (optional)
-              </Text>
-            </Text>
-            <View
-              style={[
-                styles.inputRow,
-                { backgroundColor: colors.muted, borderColor: colors.border },
-              ]}
-            >
-              <Feather name="mail" size={16} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.inputText, { color: colors.foreground }]}
-                placeholder="your@email.com"
-                placeholderTextColor={colors.mutedForeground}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                returnKeyType="next"
-              />
-            </View>
-          </View>
-
-          {/* Phone */}
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.foreground }]}>
-              WhatsApp Number{" "}
-              <Text style={[styles.optionalTag, { color: colors.mutedForeground }]}>
-                (optional)
-              </Text>
-            </Text>
-            <View
-              style={[
-                styles.inputRow,
-                { backgroundColor: colors.muted, borderColor: colors.border },
-              ]}
-            >
-              <Feather name="phone" size={16} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.inputText, { color: colors.foreground }]}
-                placeholder="+91 98765 43210"
-                placeholderTextColor={colors.mutedForeground}
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-                returnKeyType="done"
-                onSubmitEditing={handleContinue}
-              />
-            </View>
-          </View>
-
-          {/* Continue Button */}
-          <TouchableOpacity
+        {/* Quick Continue Card (if last profile exists) */}
+        {lastProfile && !showForm && (
+          <View
             style={[
-              styles.continueBtn,
-              { backgroundColor: loading ? colors.primary + "88" : colors.primary },
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.primary + "30" },
             ]}
-            onPress={handleContinue}
-            disabled={loading}
-            activeOpacity={0.8}
           >
-            {loading ? (
-              <Text style={styles.continueBtnText}>Signing in…</Text>
-            ) : (
-              <>
-                <Text style={styles.continueBtnText}>Continue</Text>
-                <Feather name="arrow-right" size={18} color="#fff" />
-              </>
-            )}
-          </TouchableOpacity>
+            <View style={[styles.quickHeader, { backgroundColor: colors.primary + "12" }]}>
+              <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+                <Text style={styles.avatarText}>
+                  {lastProfile.name.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                  Welcome back!
+                </Text>
+                <Text style={[styles.cardSub, { color: colors.mutedForeground }]} numberOfLines={1}>
+                  {lastProfile.name}
+                  {lastProfile.email ? ` · ${lastProfile.email}` : ""}
+                </Text>
+              </View>
+            </View>
 
-          {/* Privacy note */}
-          <View style={styles.privacyRow}>
-            <Feather name="shield" size={13} color={colors.mutedForeground} />
-            <Text style={[styles.privacyText, { color: colors.mutedForeground }]}>
-              Your information is stored securely on your device only
-            </Text>
+            <TouchableOpacity
+              style={[
+                styles.continueBtn,
+                { backgroundColor: loading ? colors.primary + "88" : colors.primary },
+              ]}
+              onPress={handleQuickContinue}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <Text style={styles.continueBtnText}>Signing in…</Text>
+              ) : (
+                <>
+                  <Feather name="log-in" size={18} color="#fff" />
+                  <Text style={styles.continueBtnText}>
+                    Continue as {lastProfile.name.split(" ")[0]}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.switchAccountBtn}
+              onPress={() => setShowForm(true)}
+            >
+              <Text style={[styles.switchAccountText, { color: colors.mutedForeground }]}>
+                Use a different account
+              </Text>
+            </TouchableOpacity>
           </View>
-        </View>
+        )}
+
+        {/* Sign-in Form */}
+        {showForm && (
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.cardHeader}>
+              <View style={[styles.googleIcon, { backgroundColor: "#fff", borderColor: colors.border }]}>
+                <Text style={styles.googleG}>G</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                  Sign in to continue
+                </Text>
+                <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                  Save favourites & share your reviews
+                </Text>
+              </View>
+            </View>
+
+            {/* Name */}
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: colors.foreground }]}>
+                Full Name <Text style={{ color: colors.destructive }}>*</Text>
+              </Text>
+              <View
+                style={[
+                  styles.inputRow,
+                  {
+                    backgroundColor: colors.muted,
+                    borderColor: nameError ? colors.destructive : colors.border,
+                  },
+                ]}
+              >
+                <Feather name="user" size={16} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.inputText, { color: colors.foreground }]}
+                  placeholder="Enter your full name"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={name}
+                  onChangeText={(t) => {
+                    setName(t);
+                    setNameError("");
+                  }}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                />
+              </View>
+              {nameError ? (
+                <Text style={[styles.errorText, { color: colors.destructive }]}>
+                  {nameError}
+                </Text>
+              ) : null}
+            </View>
+
+            {/* Email */}
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: colors.foreground }]}>
+                Email Address{" "}
+                <Text style={[styles.optionalTag, { color: colors.mutedForeground }]}>
+                  (optional)
+                </Text>
+              </Text>
+              <View
+                style={[
+                  styles.inputRow,
+                  { backgroundColor: colors.muted, borderColor: colors.border },
+                ]}
+              >
+                <Feather name="mail" size={16} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.inputText, { color: colors.foreground }]}
+                  placeholder="your@email.com"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  returnKeyType="next"
+                />
+              </View>
+            </View>
+
+            {/* Phone */}
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: colors.foreground }]}>
+                WhatsApp Number{" "}
+                <Text style={[styles.optionalTag, { color: colors.mutedForeground }]}>
+                  (optional)
+                </Text>
+              </Text>
+              <View
+                style={[
+                  styles.inputRow,
+                  { backgroundColor: colors.muted, borderColor: colors.border },
+                ]}
+              >
+                <Feather name="phone" size={16} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.inputText, { color: colors.foreground }]}
+                  placeholder="+91 98765 43210"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                  returnKeyType="done"
+                  onSubmitEditing={handleContinue}
+                />
+              </View>
+            </View>
+
+            {/* Continue Button */}
+            <TouchableOpacity
+              style={[
+                styles.continueBtn,
+                { backgroundColor: loading ? colors.primary + "88" : colors.primary },
+              ]}
+              onPress={handleContinue}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <Text style={styles.continueBtnText}>Signing in…</Text>
+              ) : (
+                <>
+                  <Text style={styles.continueBtnText}>Continue</Text>
+                  <Feather name="arrow-right" size={18} color="#fff" />
+                </>
+              )}
+            </TouchableOpacity>
+
+            {lastProfile && (
+              <TouchableOpacity
+                style={styles.switchAccountBtn}
+                onPress={() => setShowForm(false)}
+              >
+                <Text style={[styles.switchAccountText, { color: colors.mutedForeground }]}>
+                  ← Back to quick sign-in
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            {/* Privacy note */}
+            <View style={styles.privacyRow}>
+              <Feather name="shield" size={13} color={colors.mutedForeground} />
+              <Text style={[styles.privacyText, { color: colors.mutedForeground }]}>
+                Your information is stored securely on your device only
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* Features preview */}
         <View style={styles.featuresRow}>
@@ -296,6 +390,25 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 16,
   },
+  quickHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: 14,
+  },
+  avatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+  },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -365,6 +478,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_700Bold",
     color: "#fff",
+  },
+  switchAccountBtn: {
+    alignItems: "center",
+    paddingVertical: 4,
+  },
+  switchAccountText: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
   },
   privacyRow: {
     flexDirection: "row",

@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
@@ -37,6 +38,7 @@ function formatDate(iso: string) {
 export default function AdminScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const {
     isAdminLoggedIn,
     adminLogin,
@@ -45,6 +47,7 @@ export default function AdminScreen() {
     toggleOutOfStock,
     isOutOfStock,
     updateProductImage,
+    removeCustomProduct,
     reviews,
     deleteReview,
   } = useStore();
@@ -53,7 +56,7 @@ export default function AdminScreen() {
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
   const [showPassword, setShowPassword] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; type: "review" | "product" } | null>(null);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
 
@@ -70,10 +73,7 @@ export default function AdminScreen() {
   const handlePickImage = async (productId: string) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert(
-        "Permission needed",
-        "Please allow photo library access to change product images."
-      );
+      Alert.alert("Permission needed", "Please allow photo library access to change product images.");
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -87,15 +87,14 @@ export default function AdminScreen() {
     }
   };
 
-  const handleDeletePress = (id: string, name: string) => {
-    setDeleteTarget({ id, name });
-  };
-
   const confirmDelete = () => {
-    if (deleteTarget) {
+    if (!deleteTarget) return;
+    if (deleteTarget.type === "review") {
       deleteReview(deleteTarget.id);
-      setDeleteTarget(null);
+    } else {
+      removeCustomProduct(deleteTarget.id);
     }
+    setDeleteTarget(null);
   };
 
   if (!isAdminLoggedIn) {
@@ -155,9 +154,7 @@ export default function AdminScreen() {
           </View>
 
           {error ? (
-            <Text style={[styles.errorText, { color: colors.destructive }]}>
-              {error}
-            </Text>
+            <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
           ) : null}
 
           <TouchableOpacity
@@ -186,28 +183,22 @@ export default function AdminScreen() {
               <Feather name="trash-2" size={24} color="#C62828" />
             </View>
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>
-              Delete Review
+              {deleteTarget?.type === "product" ? "Remove Product" : "Delete Review"}
             </Text>
             <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>
-              Remove review by{" "}
-              <Text style={{ fontFamily: "Inter_700Bold", color: colors.foreground }}>
-                {deleteTarget?.name}
-              </Text>
-              ?{"\n"}This cannot be undone.
+              {deleteTarget?.type === "product"
+                ? `Remove "${deleteTarget?.name}" from the store?`
+                : `Remove review by "${deleteTarget?.name}"?`}
+              {"\n"}This cannot be undone.
             </Text>
             <View style={styles.modalBtns}>
               <TouchableOpacity
                 style={[styles.modalCancelBtn, { borderColor: colors.border, backgroundColor: colors.muted }]}
                 onPress={() => setDeleteTarget(null)}
               >
-                <Text style={[styles.modalCancelText, { color: colors.foreground }]}>
-                  Cancel
-                </Text>
+                <Text style={[styles.modalCancelText, { color: colors.foreground }]}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalDeleteBtn}
-                onPress={confirmDelete}
-              >
+              <TouchableOpacity style={styles.modalDeleteBtn} onPress={confirmDelete}>
                 <Feather name="trash-2" size={14} color="#fff" />
                 <Text style={styles.modalDeleteText}>Delete</Text>
               </TouchableOpacity>
@@ -289,18 +280,27 @@ export default function AdminScreen() {
           contentContainerStyle={{
             paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 80,
           }}
+          ListHeaderComponent={
+            <TouchableOpacity
+              style={[styles.addProductBtn, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "30" }]}
+              onPress={() => router.push("/admin-product")}
+            >
+              <Feather name="plus-circle" size={18} color={colors.primary} />
+              <Text style={[styles.addProductBtnText, { color: colors.primary }]}>
+                Add New Product
+              </Text>
+            </TouchableOpacity>
+          }
           renderItem={({ item }) => {
             const outOfStock = isOutOfStock(item.id);
             return (
               <View
                 style={[
                   styles.productRow,
-                  {
-                    backgroundColor: colors.card,
-                    borderBottomColor: colors.border,
-                  },
+                  { backgroundColor: colors.card, borderBottomColor: colors.border },
                 ]}
               >
+                {/* Image thumbnail */}
                 <TouchableOpacity
                   style={[styles.thumb, { backgroundColor: colors.muted }]}
                   onPress={() => handlePickImage(item.id)}
@@ -315,6 +315,7 @@ export default function AdminScreen() {
                   </View>
                 </TouchableOpacity>
 
+                {/* Product info */}
                 <View style={styles.productInfo}>
                   <Text
                     style={[styles.productName, { color: colors.foreground }]}
@@ -322,12 +323,35 @@ export default function AdminScreen() {
                   >
                     {item.name}
                   </Text>
+                  <View style={styles.priceMeta}>
+                    <Text style={[styles.productPrice, { color: colors.primary }]}>
+                      ₹{item.price}
+                    </Text>
+                    {item.mrp && item.mrp > item.price && (
+                      <Text style={[styles.productMrp, { color: colors.mutedForeground }]}>
+                        ₹{item.mrp}
+                      </Text>
+                    )}
+                  </View>
                   <Text style={[styles.productMeta, { color: colors.mutedForeground }]}>
-                    {item.quantity} · ₹{item.price}
+                    {item.quantity} · {item.category}
+                    {item.isCustom ? " · Custom" : ""}
                   </Text>
                 </View>
 
-                <View style={styles.toggleArea}>
+                {/* Actions */}
+                <View style={styles.actionArea}>
+                  {/* Edit button */}
+                  <TouchableOpacity
+                    style={[styles.editBtn, { backgroundColor: colors.primary + "18" }]}
+                    onPress={() =>
+                      router.push({ pathname: "/admin-product", params: { id: item.id } })
+                    }
+                  >
+                    <Feather name="edit-3" size={15} color={colors.primary} />
+                  </TouchableOpacity>
+
+                  {/* Out of stock toggle */}
                   {outOfStock && (
                     <Text style={[styles.stockLabel, { color: colors.destructive }]}>Out</Text>
                   )}
@@ -337,6 +361,18 @@ export default function AdminScreen() {
                     trackColor={{ false: colors.border, true: colors.destructive + "88" }}
                     thumbColor={outOfStock ? colors.destructive : colors.mutedForeground}
                   />
+
+                  {/* Delete (only for custom products) */}
+                  {item.isCustom && (
+                    <TouchableOpacity
+                      style={[styles.deleteBtn, { backgroundColor: "#FFEBEE" }]}
+                      onPress={() =>
+                        setDeleteTarget({ id: item.id, name: item.name, type: "product" })
+                      }
+                    >
+                      <Feather name="trash-2" size={15} color="#C62828" />
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
             );
@@ -367,14 +403,12 @@ export default function AdminScreen() {
                 { backgroundColor: colors.card, borderBottomColor: colors.border },
               ]}
             >
-              {/* Avatar */}
               <View style={[styles.reviewAvatar, { backgroundColor: colors.primary + "20" }]}>
                 <Text style={[styles.reviewAvatarText, { color: colors.primary }]}>
                   {item.name.charAt(0).toUpperCase()}
                 </Text>
               </View>
 
-              {/* Content */}
               <View style={styles.reviewContent}>
                 <View style={styles.reviewTopRow}>
                   <Text style={[styles.reviewName, { color: colors.foreground }]}>
@@ -384,7 +418,6 @@ export default function AdminScreen() {
                     {formatDate(item.date)}
                   </Text>
                 </View>
-                {/* Stars */}
                 <View style={styles.reviewStars}>
                   {Array.from({ length: 5 }, (_, i) => (
                     <Text
@@ -397,6 +430,11 @@ export default function AdminScreen() {
                       ★
                     </Text>
                   ))}
+                  {item.title && (
+                    <Text style={[styles.reviewTitle, { color: colors.foreground }]}>
+                      {" "}{item.title}
+                    </Text>
+                  )}
                 </View>
                 <Text
                   style={[styles.reviewMessage, { color: colors.mutedForeground }]}
@@ -406,10 +444,11 @@ export default function AdminScreen() {
                 </Text>
               </View>
 
-              {/* Delete */}
               <TouchableOpacity
                 style={[styles.deleteBtn, { backgroundColor: "#FFEBEE" }]}
-                onPress={() => handleDeletePress(item.id, item.name)}
+                onPress={() =>
+                  setDeleteTarget({ id: item.id, name: item.name, type: "review" })
+                }
               >
                 <Feather name="trash-2" size={16} color="#C62828" />
               </TouchableOpacity>
@@ -529,10 +568,24 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   segmentText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  addProductBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    margin: 12,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  addProductBtnText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
   productRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
@@ -544,6 +597,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "visible",
+    flexShrink: 0,
   },
   thumbImage: { width: 52, height: 52, borderRadius: 10 },
   editBadge: {
@@ -558,9 +612,42 @@ const styles = StyleSheet.create({
   },
   productInfo: { flex: 1 },
   productName: { fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 19 },
-  productMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  toggleArea: { alignItems: "center", gap: 2 },
+  priceMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  productPrice: {
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+  },
+  productMrp: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    textDecorationLine: "line-through",
+  },
+  productMeta: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
+  actionArea: {
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 0,
+  },
+  editBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   stockLabel: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
+  deleteBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   reviewRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -586,22 +673,19 @@ const styles = StyleSheet.create({
   },
   reviewName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   reviewDate: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  reviewStars: { flexDirection: "row" },
+  reviewStars: { flexDirection: "row", alignItems: "center" },
   reviewStar: { fontSize: 14 },
+  reviewTitle: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    marginLeft: 4,
+  },
   reviewMessage: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     lineHeight: 18,
     fontStyle: "italic",
     marginTop: 2,
-  },
-  deleteBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
   },
   emptyReviews: {
     alignItems: "center",
